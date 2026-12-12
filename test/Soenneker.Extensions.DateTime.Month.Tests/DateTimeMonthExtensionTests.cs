@@ -15,6 +15,16 @@ public class DateTimeMonthExtensionTests : UnitTest
     }
 
     [Test]
+    public void Adjacent_month_ends_use_the_last_tick_of_the_target_period()
+    {
+        var value = new System.DateTime(2024, 2, 15, 12, 0, 0, DateTimeKind.Utc);
+        value.ToEndOfPreviousMonth().Should().Be(new System.DateTime(2024, 2, 1).AddTicks(-1));
+        value.ToEndOfNextMonth().Should().Be(new System.DateTime(2024, 4, 1).AddTicks(-1));
+        value.ToEndOfNextMonth().Kind.Should().Be(DateTimeKind.Utc);
+        System.DateTime.MaxValue.AddMonths(-1).ToEndOfNextMonth().Should().Be(System.DateTime.MaxValue);
+    }
+
+    [Test]
     public void ToStartOfMonth_should_return_expected()
     {
         System.DateTime result = _utcNow.ToStartOfMonth();

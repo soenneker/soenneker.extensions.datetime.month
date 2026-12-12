@@ -82,34 +82,26 @@ public static class DateTimeMonthExtension
     /// <summary>
     /// Converts the specified date and time to the end of the previous month.
     /// </summary>
-    /// <remarks>
-    /// This method first calculates the end of the month for the given date and time, then moves back to the last moment of the previous month. 
-    /// It is marked with the [Pure] attribute, indicating that the method does not modify any object state and that its return value depends solely on its input parameters.
-    /// </remarks>
     /// <param name="dateTime">The date and time to convert.</param>
     /// <returns>A <see cref="System.DateTime"/> object representing the last moment of the previous month.</returns>
     [Pure]
     public static System.DateTime ToEndOfPreviousMonth(this System.DateTime dateTime)
     {
-        System.DateTime result = dateTime.ToEndOfMonth().AddMonths(-1);
-        return result;
+        return dateTime.ToStartOfMonth().AddTicks(-1);
     }
 
     /// <summary>
     /// Converts the specified date and time to the end of the next month.
     /// </summary>
-    /// <remarks>
-    /// This method calculates the end of the month for the given date and time, then advances to the last moment of the following month.
-    /// It utilizes the <see cref="ToEndOfMonth"/> method to first determine the end of the current month before adding a month to reach the end of the next month.
-    /// It is marked with the [Pure] attribute, indicating that the method does not modify any object state and that its return value depends solely on its input parameters.
-    /// </remarks>
     /// <param name="dateTime">The date and time to convert.</param>
     /// <returns>A <see cref="System.DateTime"/> object representing the last moment of the next month.</returns>
     [Pure]
     public static System.DateTime ToEndOfNextMonth(this System.DateTime dateTime)
     {
-        System.DateTime result = dateTime.ToEndOfMonth().AddMonths(1);
-        return result;
+        // The following month may lie beyond DateTime.MaxValue.
+        System.DateTime lastMonth = dateTime.ToStartOfNextMonth();
+        int days = System.DateTime.DaysInMonth(lastMonth.Year, lastMonth.Month);
+        return lastMonth.AddTicks(days * System.TimeSpan.TicksPerDay - 1);
     }
 
     /// <summary>
