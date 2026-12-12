@@ -1,5 +1,4 @@
 using System.Diagnostics.Contracts;
-using Soenneker.Enums.UnitOfTime;
 
 namespace Soenneker.Extensions.DateTime.Month;
 
@@ -19,8 +18,7 @@ public static class DateTimeMonthExtension
     [Pure]
     public static System.DateTime ToStartOfMonth(this System.DateTime dateTime)
     {
-        System.DateTime result = dateTime.Trim(UnitOfTime.Month);
-        return result;
+        return new System.DateTime(dateTime.Year, dateTime.Month, 1, 0, 0, 0, dateTime.Kind);
     }
 
     /// <summary>
@@ -36,8 +34,7 @@ public static class DateTimeMonthExtension
     [Pure]
     public static System.DateTime ToEndOfMonth(this System.DateTime dateTime)
     {
-        System.DateTime result = dateTime.TrimEnd(UnitOfTime.Month);
-        return result;
+        return dateTime.ToStartOfMonth().AddMonths(1).AddTicks(-1);
     }
 
     /// <summary>
@@ -51,8 +48,7 @@ public static class DateTimeMonthExtension
     [Pure]
     public static System.DateTime ToStartOfNextMonth(this System.DateTime dateTime)
     {
-        System.DateTime result = dateTime.ToStartOfMonth().AddMonths(1);
-        return result;
+        return dateTime.ToStartOfMonth().AddMonths(1);
     }
 
     /// <summary>
@@ -75,8 +71,7 @@ public static class DateTimeMonthExtension
     [Pure]
     public static System.DateTime ToStartOfPreviousMonth(this System.DateTime dateTime)
     {
-        System.DateTime result = dateTime.ToStartOfMonth().AddMonths(-1);
-        return result;
+        return dateTime.ToStartOfMonth().AddMonths(-1);
     }
 
     /// <summary>
