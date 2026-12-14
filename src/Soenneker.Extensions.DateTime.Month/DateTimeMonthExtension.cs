@@ -196,6 +196,9 @@ public static class DateTimeMonthExtension
         System.DateTime utcInstant = utc.Kind == System.DateTimeKind.Utc
             ? utc
             : System.DateTime.SpecifyKind(utc, System.DateTimeKind.Utc);
+        if (ReferenceEquals(timeZoneInfo, System.TimeZoneInfo.Utc))
+            return utcInstant.ToStartOfMonth().AddMonths(monthOffset);
+
         System.DateTime local = System.TimeZoneInfo.ConvertTimeFromUtc(utcInstant, timeZoneInfo);
         var boundary = new System.DateTime(local.Year, local.Month, 1, 0, 0, 0, System.DateTimeKind.Unspecified).AddMonths(monthOffset);
 
