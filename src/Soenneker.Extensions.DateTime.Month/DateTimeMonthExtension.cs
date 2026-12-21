@@ -18,7 +18,8 @@ public static class DateTimeMonthExtension
     [Pure]
     public static System.DateTime ToStartOfMonth(this System.DateTime dateTime)
     {
-        return new System.DateTime(dateTime.Year, dateTime.Month, 1, 0, 0, 0, dateTime.Kind);
+        long ticks = dateTime.Date.Ticks - (dateTime.Day - 1) * System.TimeSpan.TicksPerDay;
+        return new System.DateTime(ticks, dateTime.Kind);
     }
 
     /// <summary>
@@ -197,10 +198,15 @@ public static class DateTimeMonthExtension
             ? utc
             : System.DateTime.SpecifyKind(utc, System.DateTimeKind.Utc);
         if (ReferenceEquals(timeZoneInfo, System.TimeZoneInfo.Utc))
-            return utcInstant.ToStartOfMonth().AddMonths(monthOffset);
+        {
+            System.DateTime start = utcInstant.ToStartOfMonth();
+            return monthOffset == 0 ? start : start.AddMonths(monthOffset);
+        }
 
         System.DateTime local = System.TimeZoneInfo.ConvertTimeFromUtc(utcInstant, timeZoneInfo);
-        var boundary = new System.DateTime(local.Year, local.Month, 1, 0, 0, 0, System.DateTimeKind.Unspecified).AddMonths(monthOffset);
+        System.DateTime boundary = System.DateTime.SpecifyKind(local.ToStartOfMonth(), System.DateTimeKind.Unspecified);
+        if (monthOffset != 0)
+            boundary = boundary.AddMonths(monthOffset);
 
         while (timeZoneInfo.IsInvalidTime(boundary))
             boundary = boundary.AddMinutes(1);
