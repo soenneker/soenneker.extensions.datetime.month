@@ -35,7 +35,7 @@ public static class DateTimeMonthExtension
     [Pure]
     public static System.DateTime ToEndOfMonth(this System.DateTime dateTime)
     {
-        return dateTime.ToStartOfMonth().AddMonths(1).AddTicks(-1);
+        return ShiftMonthStart(dateTime, 1).AddTicks(-1);
     }
 
     /// <summary>
@@ -49,7 +49,7 @@ public static class DateTimeMonthExtension
     [Pure]
     public static System.DateTime ToStartOfNextMonth(this System.DateTime dateTime)
     {
-        return dateTime.ToStartOfMonth().AddMonths(1);
+        return ShiftMonthStart(dateTime, 1);
     }
 
     /// <summary>
@@ -72,7 +72,7 @@ public static class DateTimeMonthExtension
     [Pure]
     public static System.DateTime ToStartOfPreviousMonth(this System.DateTime dateTime)
     {
-        return dateTime.ToStartOfMonth().AddMonths(-1);
+        return ShiftMonthStart(dateTime, -1);
     }
 
     /// <summary>
@@ -95,6 +95,10 @@ public static class DateTimeMonthExtension
     public static System.DateTime ToEndOfNextMonth(this System.DateTime dateTime)
     {
         // The following month may lie beyond DateTime.MaxValue.
+        // The last representable period can end without a representable following midnight.
+        if (dateTime.Year != 9999)
+            return ShiftMonthStart(dateTime, 2).AddTicks(-1);
+
         System.DateTime lastMonth = dateTime.ToStartOfNextMonth();
         int days = System.DateTime.DaysInMonth(lastMonth.Year, lastMonth.Month);
         return lastMonth.AddTicks(days * System.TimeSpan.TicksPerDay - 1);
@@ -199,15 +203,27 @@ public static class DateTimeMonthExtension
             : System.DateTime.SpecifyKind(utc, System.DateTimeKind.Utc);
         if (ReferenceEquals(timeZoneInfo, System.TimeZoneInfo.Utc))
         {
-            System.DateTime start = utcInstant.ToStartOfMonth();
-            return monthOffset == 0 ? start : start.AddMonths(monthOffset);
+            return monthOffset == 0 ? utcInstant.ToStartOfMonth() : ShiftMonthStart(utcInstant, monthOffset);
         }
 
         System.DateTime local = System.TimeZoneInfo.ConvertTimeFromUtc(utcInstant, timeZoneInfo);
-        System.DateTime boundary = System.DateTime.SpecifyKind(local.ToStartOfMonth(), System.DateTimeKind.Unspecified);
-        if (monthOffset != 0)
-            boundary = boundary.AddMonths(monthOffset);
+        System.DateTime start = monthOffset == 0 ? local.ToStartOfMonth() : ShiftMonthStart(local, monthOffset);
+        System.DateTime boundary = System.DateTime.SpecifyKind(start, System.DateTimeKind.Unspecified);
 
+        if (ReferenceEquals(_lastBoundary.Zone, timeZoneInfo) && _lastBoundary.Local == boundary)
+            return _lastBoundary.Utc;
+
+        System.DateTime resolved = ResolveUncached(boundary, timeZoneInfo);
+        _lastBoundary = (timeZoneInfo, boundary, resolved);
+        return resolved;
+    }
+
+    // Only the most recent successful conversion is retained on each thread.
+    [System.ThreadStatic]
+    private static (System.TimeZoneInfo? Zone, System.DateTime Local, System.DateTime Utc) _lastBoundary;
+
+    private static System.DateTime ResolveUncached(System.DateTime boundary, System.TimeZoneInfo timeZoneInfo)
+    {
         while (timeZoneInfo.IsInvalidTime(boundary))
             boundary = boundary.AddMinutes(1);
 
@@ -221,4 +237,27 @@ public static class DateTimeMonthExtension
         return System.TimeZoneInfo.ConvertTimeToUtc(boundary, timeZoneInfo);
     }
 
+
+    private static System.DateTime ShiftMonthStart(System.DateTime dateTime, int monthOffset)
+    {
+        (int year, int month, _) = dateTime;
+
+        // Preserve the original validation order near the representable limits.
+        if (year is 1 or 9999)
+            return dateTime.ToStartOfMonth().AddMonths(monthOffset);
+
+        int target = month + monthOffset;
+        if (target > 12)
+        {
+            target -= 12;
+            year++;
+        }
+        else if (target < 1)
+        {
+            target += 12;
+            year--;
+        }
+
+        return new System.DateTime(year, target, 1, 0, 0, 0, dateTime.Kind);
+    }
 }
