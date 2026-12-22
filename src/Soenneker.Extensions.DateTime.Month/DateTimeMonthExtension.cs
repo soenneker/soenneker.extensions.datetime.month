@@ -210,26 +210,17 @@ public static class DateTimeMonthExtension
         System.DateTime start = monthOffset == 0 ? local.ToStartOfMonth() : ShiftMonthStart(local, monthOffset);
         System.DateTime boundary = System.DateTime.SpecifyKind(start, System.DateTimeKind.Unspecified);
 
-        ref var cache = ref _lastBoundary;
-        bool sameZone = ReferenceEquals(cache.Zone, timeZoneInfo);
-        if (sameZone)
-        {
-            if (cache.Local == boundary)
-                return cache.Utc;
-            if (cache.PreviousLocal == boundary)
-                return cache.PreviousUtc;
-        }
+        if (ReferenceEquals(_lastBoundary.Zone, timeZoneInfo) && _lastBoundary.Local == boundary)
+            return _lastBoundary.Utc;
 
         System.DateTime resolved = ResolveUncached(boundary, timeZoneInfo);
-        cache = sameZone
-            ? (timeZoneInfo, boundary, resolved, cache.Local, cache.Utc)
-            : (timeZoneInfo, boundary, resolved, boundary, resolved);
+        _lastBoundary = (timeZoneInfo, boundary, resolved);
         return resolved;
     }
 
-    // Keep both ends of a range on this thread. Changing zones replaces both entries.
+    // Only the most recent successful conversion is retained on each thread.
     [System.ThreadStatic]
-    private static (System.TimeZoneInfo? Zone, System.DateTime Local, System.DateTime Utc, System.DateTime PreviousLocal, System.DateTime PreviousUtc) _lastBoundary;
+    private static (System.TimeZoneInfo? Zone, System.DateTime Local, System.DateTime Utc) _lastBoundary;
 
     private static System.DateTime ResolveUncached(System.DateTime boundary, System.TimeZoneInfo timeZoneInfo)
     {
